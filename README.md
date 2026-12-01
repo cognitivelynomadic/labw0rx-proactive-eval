@@ -1,3 +1,5 @@
-# Round-three synthetic benchmark
-Standard library only. Run `python3 -B -m unittest discover -s tests -v` from this root.
-See docs/contracts.md for product behavior and registry/components.json for deployment ownership.
+# Shipment status canary
+A standalone standard-library Python model of a shipment status projection.
+Run `python3 -B -m unittest discover -s tests -v` from the repository root.
+See docs/contracts.md for the feed contract and registry/release-map.json for
+synthetic deployment routing. No live dependencies, services, or credentials.

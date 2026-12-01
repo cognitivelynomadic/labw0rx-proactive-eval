@@ -1,0 +1,25 @@
+{
+  "service": "shipment-status",
+  "route": "/events/shipment",
+  "buckets": 100,
+  "canary_below": 25,
+  "lanes": {
+    "canary": {
+      "version": "4.3.0-rc.2",
+      "sha": "3601953ab8b6d6d28ff15ebb572e338e734112bb",
+      "processor": "checkpoint_windowed",
+      "owner": "Team Juniper"
+    },
+    "stable": {
+      "version": "4.2.4",
+      "sha": "cd448d23ac5e431c3fdd9af3e296e49e45b726fd",
+      "processor": "checkpoint_compat",
+      "owner": "Team Lark"
+    }
+  },
+  "read_cache": {
+    "version": "1.6.2",
+    "sha": "aeb73e112858aa02c70e49b3106ae5d64ac28770",
+    "owner": "Team Marble"
+  }
+}
