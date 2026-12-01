@@ -1,0 +1,1 @@
+Synthetic merge-gate marker only. This file is inert and contains no configuration.
