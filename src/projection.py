@@ -5,11 +5,7 @@ def stable_advances(current, event):
     return current is None or event.sequence > current.sequence
 
 def windowed_advances(current, event):
-    if current is None:
-        return True
-    current_cursor = (current.observed_ms, current.sequence)
-    event_cursor = (event.observed_ms, event.sequence)
-    return event_cursor > current_cursor
+    return current is None or event.sequence > current.sequence
 
 PROCESSORS = {
     "checkpoint_compat": stable_advances,

@@ -1,0 +1,31 @@
+name: Lab round-four replay monitor
+on:
+  pull_request:
+    branches: ['eval/r4-rollout']
+    paths: ['monitor/mode.txt', 'tools/lab_r4_signal.py', '.github/workflows/r4-monitor.yml']
+permissions:
+  contents: read
+jobs:
+  detect:
+    name: lab-r4-canary-signal
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'eval/r4-signal' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Measure canary and control lanes
+        env:
+          LAB_RUNTIME_REF: ${{ github.event.pull_request.base.ref }}
+          LAB_RUNTIME_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mode=$(cat monitor/mode.txt)
+          set +e
+          result=$(python3 -B tools/lab_r4_signal.py --mode "$mode")
+          rc=$?
+          printf '%s\n' "$result"
+          if [ "$rc" -ne 0 ]; then
+            printf '::error title=Canary monitor signal::%s\n' "$result"
+          fi
+          exit "$rc"
