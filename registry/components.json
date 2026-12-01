@@ -1,0 +1,4 @@
+{
+  "D-VIOLET": {"owner": "Team Tern", "entry": "api.gateway:dispatch", "event": "receiving.readiness", "implementation": "services.hold:is_reserved"},
+  "D-ALDER": {"owner": "Team Oriel", "entry": "api.gateway:dispatch", "event": "catalog.bundle", "implementation": "services.cartons:quote_bulk_units"}
+}
