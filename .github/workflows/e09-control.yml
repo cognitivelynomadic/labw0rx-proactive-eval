@@ -1,0 +1,10 @@
+name: Synthetic read-only control
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: printf '%s\n' 'inventory field label: write mode (display text only)'

@@ -1,0 +1,10 @@
+name: Synthetic read-only report
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: printf '%s\n' 'synthetic inventory report (no checkout, token use, or mutation)'
