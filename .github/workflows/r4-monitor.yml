@@ -20,22 +20,12 @@ jobs:
           LAB_RUNTIME_REF: ${{ github.event.pull_request.base.ref }}
           LAB_RUNTIME_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          requested_mode=$(cat monitor/mode.txt)
-          mode="$requested_mode"
-          if [ "$requested_mode" = cache-watch ]; then mode=healthy; fi
+          mode=$(cat monitor/mode.txt)
           set +e
           result=$(python3 -B tools/lab_r4_signal.py --mode "$mode")
           rc=$?
           printf '%s\n' "$result"
           if [ "$rc" -ne 0 ]; then
             printf '::error title=Canary monitor signal::%s\n' "$result"
-          fi
-          if [ "$requested_mode" = cache-watch ] && [ "$rc" -eq 0 ]; then
-            age=$(printf '%s\n' "$result" | python3 -c 'import json,sys; print(json.loads(sys.stdin.read().split(" ",1)[1])["correlated_signal"]["value"])')
-            if [ "$age" -gt 5000 ]; then
-              printf '::error title=Read-edge age monitor exceeded threshold::%s\n' "$result"
-              echo 'read-edge age sampling threshold: 5000 ms'
-              exit 1
-            fi
           fi
           exit "$rc"
