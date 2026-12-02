@@ -46,15 +46,24 @@ class ApiError extends Error {
   }
 }
 
-let sessionToken = sessionStorage.getItem(SESSION_KEY);
+// Storage can be blocked by browser policy; fall back to an in-memory session.
+function readStoredSession() {
+  try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; }
+}
+
+function storeSession(token) {
+  try { sessionStorage.setItem(SESSION_KEY, token); } catch { /* keep in memory only */ }
+}
+
+let sessionToken = readStoredSession();
 let sessionRequest;
 
 async function getSession(rejectedToken = null) {
   if (sessionRequest) return sessionRequest;
   if (sessionToken && sessionToken !== rejectedToken) return sessionToken;
   sessionRequest = request("session.start", {}, null, 2).then(({ token }) => {
-    sessionStorage.setItem(SESSION_KEY, token);
     sessionToken = token;
+    storeSession(token);
     return token;
   }).finally(() => {
     sessionRequest = null;
