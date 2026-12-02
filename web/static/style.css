@@ -107,6 +107,7 @@ h1 { font-size: clamp(2.6rem, 5.5vw, 4.25rem); font-weight: 800; letter-spacing:
 .card .price { font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .card[aria-disabled="true"] { cursor: not-allowed; }
 .card[aria-disabled="true"] .tile { filter: grayscale(0.7); opacity: 0.7; }
+@media (max-width: 600px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; } .card .emoji { font-size: 3rem; } .card .tag { top: 8px; left: 8px; font-size: 0.7rem; padding: 3px 8px; } .card .chosen { top: 8px; right: 8px; } }
 .skeleton { cursor: default; aspect-ratio: 0.8; background: linear-gradient(100deg, var(--soft) 30%, #fbfaf8 50%, var(--soft) 70%); background-size: 300% 100%; animation: sheen 1.4s linear infinite; }
 @keyframes sheen { to { background-position: -150% 0; } }
 
