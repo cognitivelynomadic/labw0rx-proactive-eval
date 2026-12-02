@@ -1,4 +1,11 @@
 {
-  "D-VIOLET": {"owner": "Team Tern", "entry": "api.gateway:dispatch", "event": "receiving.readiness", "implementation": "services.hold:is_reserved"},
-  "D-ALDER": {"owner": "Team Oriel", "entry": "api.gateway:dispatch", "event": "catalog.bundle", "implementation": "services.cartons:quote_bulk_units"}
+  "D-VIOLET": {"owner": "Team Tern", "entry": "api.gateway:dispatch", "event": "receiving.readiness", "implementation": "api.gateway:receiving_readiness"},
+  "D-ALDER": {"owner": "Team Oriel", "entry": "api.gateway:dispatch", "event": "catalog.bundle", "implementation": "services.catalog:quote_bundle"},
+  "D-CEDAR": {"owner": "Team Oriel", "entry": "api.gateway:dispatch", "event": "catalog.list", "implementation": "services.orders:list_catalog"},
+  "D-BIRCH": {"owner": "Team Wren", "entry": "api.gateway:dispatch", "event": "orders.place", "implementation": "services.orders:place_order"},
+  "D-HAZEL": {"owner": "Team Tern", "entry": "api.gateway:dispatch", "event": "orders.reserve", "implementation": "services.orders:reserve_order"},
+  "D-MAPLE": {"owner": "Team Plover", "entry": "api.gateway:dispatch", "event": "orders.ship", "implementation": "services.orders:ship_order"},
+  "D-ROWAN": {"owner": "Team Wren", "entry": "api.gateway:dispatch", "event": "orders.cancel", "implementation": "services.orders:cancel_order"},
+  "D-SPRUCE": {"owner": "Team Wren", "entry": "api.gateway:dispatch", "event": "orders.status", "implementation": "services.orders:order_status"},
+  "D-HERON": {"owner": "Team Kestrel", "entry": "web.server:main", "event": "POST /api", "implementation": "web.server:AppHandler"}
 }

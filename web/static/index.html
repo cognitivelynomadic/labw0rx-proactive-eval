@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fidget Lab — order fidget toys</title>
+  <meta name="description" content="Order fidget toys: browse the catalog, place, reserve and ship orders.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%237c5cff'/%3E%3Ccircle cx='50' cy='50' r='16' fill='%23ff5c8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"><span class="blob blob-a"></span><span class="blob blob-b"></span></div>
+
+  <header class="hero">
+    <p class="eyebrow">Fidget Lab · live inventory</p>
+    <h1>Toys that keep<br><span class="gradient-text">your hands busy.</span></h1>
+    <p class="lede">Pick a toy, place an order, hold the stock, ship it in perfectly packed boxes.</p>
+    <dl class="stats" id="stats" aria-live="polite"></dl>
+  </header>
+
+  <main class="layout">
+    <section aria-labelledby="catalog-title">
+      <h2 id="catalog-title" class="section-title">Catalog</h2>
+      <div class="grid" id="product-grid" role="list" aria-busy="true">
+        <div class="card skeleton" aria-hidden="true"></div>
+        <div class="card skeleton" aria-hidden="true"></div>
+        <div class="card skeleton" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <form class="panel" id="order-form" novalidate aria-labelledby="order-title">
+        <h2 id="order-title" class="section-title">Your order</h2>
+        <div class="selected" id="selected">
+          <span class="selected-emoji" id="selected-emoji" aria-hidden="true">✨</span>
+          <div>
+            <p class="selected-name" id="selected-name">Choose a toy</p>
+            <p class="muted" id="selected-meta">Tap any card in the catalog.</p>
+          </div>
+        </div>
+
+        <div class="stepper" role="group" aria-label="Quantity">
+          <button type="button" class="step" id="qty-dec" aria-label="Decrease quantity">−</button>
+          <output class="qty" id="qty" aria-live="polite">1</output>
+          <button type="button" class="step" id="qty-inc" aria-label="Increase quantity">+</button>
+        </div>
+
+        <div class="summary">
+          <span class="muted">Total</span>
+          <strong class="total" id="total">$0.00</strong>
+        </div>
+        <p class="muted small" id="box-hint">&nbsp;</p>
+
+        <button type="submit" class="cta" id="place-btn" disabled>
+          <span class="cta-label">Place order</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <section class="panel" id="status-panel" aria-labelledby="status-title" aria-live="polite">
+        <div class="status-head">
+          <h2 id="status-title" class="section-title">Order status</h2>
+          <form id="track-form" class="track" novalidate>
+            <label class="visually-hidden" for="track-input">Order ID</label>
+            <input id="track-input" placeholder="ORD-00001" autocomplete="off" spellcheck="false">
+            <button type="submit" class="ghost">Track</button>
+          </form>
+        </div>
+        <div id="status-body">
+          <p class="muted empty">No order yet. Place one and it will show up here.</p>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <div class="toasts" id="toasts" role="status" aria-live="assertive"></div>
+
+  <div class="modal" id="success-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="success-title">
+      <div class="check" aria-hidden="true"><svg viewBox="0 0 52 52"><path d="M14 27l8 8 16-17"/></svg></div>
+      <h2 id="success-title">Order placed!</h2>
+      <p class="muted" id="success-text"></p>
+      <button type="button" class="cta" id="success-close"><span class="cta-label">Track it</span></button>
+    </div>
+  </div>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+</body>
+</html>
