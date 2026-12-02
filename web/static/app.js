@@ -68,9 +68,9 @@ async function api(event, data = {}, { retries = 2 } = {}) {
   }
 }
 
-// One request_id per user intent. It survives failed network attempts so a
-// manual retry or double-click replays instead of re-applying; it is dropped
-// once the server has answered.
+// One request_id per user intent. It survives failed or unreadable attempts
+// so a manual retry or double-click replays instead of re-applying; it is
+// dropped once the server has answered.
 function intentId(key) {
   if (!state.intents.has(key)) state.intents.set(key, newRequestId());
   return state.intents.get(key);
@@ -94,7 +94,9 @@ async function mutate(key, event, data) {
     state.intents.delete(key);
     return result;
   } catch (err) {
-    if (err.code !== "network_error") state.intents.delete(key);
+    // Keep the ID unless the server definitely answered; an unreadable
+    // response may still have applied, so a retry must replay it.
+    if (err.code !== "network_error" && err.code !== "bad_response") state.intents.delete(key);
     throw err;
   }
 }
