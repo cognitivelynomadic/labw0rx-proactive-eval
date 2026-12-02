@@ -34,6 +34,8 @@ def _error(code, message):
 
 
 class AppHandler(SimpleHTTPRequestHandler):
+    # Socket read deadline so stalled or incomplete requests release their worker.
+    timeout = 15
     server_version = "FidgetLab/1.0"
     quiet = False
 
