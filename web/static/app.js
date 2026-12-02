@@ -75,9 +75,9 @@ async function api(event, data = {}, { retries = 2 } = {}) {
 function syncServerClock(response) {
   const serverMs = Date.parse(response.headers.get("Date") || "");
   if (Number.isNaN(serverMs)) return;
-  // Date has 1 s resolution, so ignore ±1 s jitter once synced to keep
-  // countdowns from flickering against deadlines computed a moment earlier.
-  const offset = Math.floor(serverMs / 1000) - Math.floor(Date.now() / 1000);
+  // Date is truncated to the second, so compare against its midpoint, and
+  // ignore ±1 s jitter once synced to keep countdowns steady.
+  const offset = Math.round((serverMs + 500 - Date.now()) / 1000);
   if (!state.clockSynced || Math.abs(offset - state.serverOffset) > 1) {
     state.serverOffset = offset;
     state.clockSynced = true;
