@@ -8,10 +8,12 @@ The number of boxes is the least integer sufficient for the units, including zer
 ## Reservations (`receiving.readiness`, `orders.reserve`)
 A reservation is active **strictly before** its expiration second. On the expiration second and after, it is inactive: `is_reserved(occurred_s, expires_s)` is `occurred_s < expires_s`.
 
-- `orders.reserve` requires `expires_s` to be strictly after the server's current second; otherwise the request is rejected.
+- `orders.reserve` requires `expires_s` to be strictly after the server's current second and no more than 15 minutes ahead (inclusive); otherwise the request is rejected.
 - Expired holds are released lazily: the first read or write at or after `expires_s` returns the held units to available stock and marks the order `expired`. An order cannot ship on or after its expiration second.
 
 ## Catalog and orders
+- `session.start` takes no fields and returns `{"token": "<opaque bearer token>"}`. Sessions are anonymous and in memory. The browser keeps its token in session storage; a server process restart invalidates tokens and clears all orders.
+- All `orders.*` events require a valid session. Each order belongs to its creating session; a different session receives the same `not_found` response as for an unknown order ID. The owner is not present in the order response. Catalog and receiving events stay public.
 - `catalog.list` returns every product with `sku`, `name`, `tagline`, `price_cents`, `per_box`, `emoji`, `color`, `stock` (available units), `reserved` and `shipped`.
 - `orders.place {sku, quantity}` creates an order in status `placed`. Unknown SKUs, nonpositive or non-integer quantities, and quantities above the currently available stock are rejected. Placing does not hold stock.
 - `orders.reserve {order_id, expires_s}` moves the order's units from available to reserved. Allowed from `placed` or `expired`; rejected when available stock is insufficient.
@@ -29,13 +31,13 @@ Order lifecycle: `placed → reserved → shipped`, with `reserved → expired �
 ## Idempotency
 Mutating events (`orders.place`, `orders.reserve`, `orders.ship`, `orders.cancel`) accept an optional `request_id` (non-empty string, at most 128 characters).
 
-- The first **successful** request with a given `request_id` is recorded. Replaying the same event and payload with that `request_id` returns the original result verbatim and applies no further effects, even if the order has changed since.
+- Within a session, the first **successful** request with a given `request_id` is recorded. Replaying the same event and payload with that `request_id` returns the original result verbatim and applies no further effects, even if the order has changed since. Other sessions may use the same IDs independently.
 - Reusing a `request_id` with a different event or payload is rejected with `idempotency_conflict`.
 - Rejected requests are not recorded, so a corrected retry may reuse the same `request_id`.
-- The most recent 10,000 request IDs are retained per process; state is in memory and resets on restart.
+- The most recent 10,000 successful requests with IDs are retained across sessions per process; state is in memory and resets on restart.
 
 ## Gateway response contract (`api.gateway.dispatch`)
-`dispatch(event, data)` never raises. It returns exactly one of:
+`dispatch(event, data, caller=...)` never raises. The optional caller is a trusted identity resolved by the HTTP layer. The gateway returns exactly one of:
 
 ```json
 {"ok": true, "result": <value>}
@@ -48,6 +50,7 @@ Mutating events (`orders.place`, `orders.reserve`, `orders.ship`, `orders.cancel
 | --- | --- | --- |
 | `invalid_request` | Malformed payload or invalid field value | 400 |
 | `invalid_json` | Body is not valid UTF-8 JSON (HTTP only) | 400 |
+| `unauthorized` | Missing or invalid session bearer token for an order event | 401 |
 | `unknown_event` | Event name is not registered | 404 |
 | `not_found` | Unknown SKU or order ID, or unknown HTTP path | 404 |
 | `method_not_allowed` | Non-POST request to `/api` (HTTP only) | 405 |
@@ -60,6 +63,7 @@ Mutating events (`orders.place`, `orders.reserve`, `orders.ship`, `orders.cancel
 
 ## HTTP endpoint (`web.server`)
 - `POST /api` with `Content-Type: application/json` and body `{"event": "<name>", "data": {...}}` (`data` optional; no other top-level fields). The response body is the gateway response contract above, as `application/json`, with `200` on success and the status from the table on failure.
+- Send the token as `Authorization: Bearer <token>` on order calls. A `401` response includes `WWW-Authenticate: Bearer`. Never put the token in the URL.
 - `GET /` and other `GET` paths serve static files from `web/static/`. Directory listings are disabled and paths cannot escape that directory.
 
 Public event names are distinct from deployment keys. The deployment inventory is in registry/components.json and handlers are dispatched in api/gateway.py.

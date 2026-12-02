@@ -1,6 +1,8 @@
 "use strict";
 
 const HOLD_SECONDS = 15 * 60;
+const HOLD_CLOCK_MARGIN_SECONDS = 2;
+const SESSION_KEY = "fidget-lab.session";
 const STEPS = ["placed", "reserved", "shipped"];
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -37,20 +39,49 @@ function el(tag, attrs = {}, ...children) {
 /* ---------- API ---------- */
 
 class ApiError extends Error {
-  constructor(code, message) {
+  constructor(code, message, status) {
     super(message);
     this.code = code;
+    this.status = status;
+  }
+}
+
+let sessionToken = sessionStorage.getItem(SESSION_KEY);
+let sessionRequest;
+
+async function getSession(rejectedToken = null) {
+  if (sessionRequest) return sessionRequest;
+  if (sessionToken && sessionToken !== rejectedToken) return sessionToken;
+  sessionRequest = request("session.start", {}, null, 2).then(({ token }) => {
+    sessionStorage.setItem(SESSION_KEY, token);
+    sessionToken = token;
+    return token;
+  }).finally(() => {
+    sessionRequest = null;
+  });
+  return sessionRequest;
+}
+
+async function api(event, data = {}, { retries = 2 } = {}) {
+  const token = await getSession();
+  try {
+    return await request(event, data, token, retries);
+  } catch (err) {
+    if (err.status !== 401) throw err;
+    return request(event, data, await getSession(token), retries);
   }
 }
 
 // Network failures are retried with the identical body (and request_id), so
 // the server's idempotency guarantees a retry never double-applies.
-async function api(event, data = {}, { retries = 2 } = {}) {
+async function request(event, data, token, retries) {
   const body = JSON.stringify({ event, data });
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
   for (let attempt = 0; ; attempt++) {
     let response;
     try {
-      response = await fetch("/api", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+      response = await fetch("/api", { method: "POST", headers, body });
     } catch (err) {
       if (attempt < retries) {
         await new Promise((r) => setTimeout(r, 300 * 2 ** attempt));
@@ -65,7 +96,7 @@ async function api(event, data = {}, { retries = 2 } = {}) {
     } catch {
       throw new ApiError("bad_response", `Unexpected server response (HTTP ${response.status}).`);
     }
-    if (!payload.ok) throw new ApiError(payload.error.code, payload.error.message);
+    if (!payload.ok) throw new ApiError(payload.error.code, payload.error.message, response.status);
     return payload.result;
   }
 }
@@ -369,7 +400,7 @@ async function runAction(action, button) {
     if (action === "reserve") {
       updated = await mutate(`reserve:${order.order_id}`, "orders.reserve", {
         order_id: order.order_id,
-        expires_s: nowServer() + HOLD_SECONDS,
+        expires_s: nowServer() + HOLD_SECONDS - HOLD_CLOCK_MARGIN_SECONDS,
       });
       toast("ok", "Stock held", `${order.quantity} × ${order.name} reserved for 15 minutes.`);
     } else if (action === "ship") {

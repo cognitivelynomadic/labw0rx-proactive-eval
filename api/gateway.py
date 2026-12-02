@@ -5,6 +5,7 @@
 """
 import logging
 
+from api.sessions import start_session
 from services import orders
 from services.catalog import _require_int, quote_bundle
 from services.hold import is_reserved
@@ -18,6 +19,7 @@ def receiving_readiness(occurred_s, expires_s):
 
 # event -> (handler, required fields, optional fields)
 EVENTS = {
+    "session.start": (start_session, (), ()),
     "receiving.readiness": (receiving_readiness, ("occurred_s", "expires_s"), ()),
     "catalog.bundle": (quote_bundle, ("units", "per_box"), ()),
     "catalog.list": (orders.list_catalog, (), ()),
@@ -47,14 +49,19 @@ def _validate_payload(event, data, required, optional):
     return data
 
 
-def dispatch(event, data=None):
+def dispatch(event, data=None, *, caller=None):
     if not isinstance(event, str):
         return _error("invalid_request", "event must be a string")
     if event not in EVENTS:
         return _error("unknown_event", f"unknown event {event!r}")
+    is_order_event = event.startswith("orders.")
+    if is_order_event and caller is None:
+        return _error("unauthorized", "A valid session bearer token is required")
     handler, required, optional = EVENTS[event]
     try:
         kwargs = _validate_payload(event, data, required, optional)
+        if is_order_event:
+            return {"ok": True, "result": handler(**kwargs, owner=caller)}
         return {"ok": True, "result": handler(**kwargs)}
     except orders.OrderError as exc:
         return _error(exc.code, str(exc))

@@ -10,11 +10,13 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from api.gateway import dispatch
+from api.sessions import resolve_owner
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 MAX_BODY_BYTES = 64 * 1024
 
 ERROR_STATUS = {
+    "unauthorized": HTTPStatus.UNAUTHORIZED,
     "invalid_json": HTTPStatus.BAD_REQUEST,
     "invalid_request": HTTPStatus.BAD_REQUEST,
     "unknown_event": HTTPStatus.NOT_FOUND,
@@ -89,7 +91,8 @@ class AppHandler(SimpleHTTPRequestHandler):
             return _error("invalid_request", f"unexpected top-level field(s): {', '.join(unknown)}")
         if "event" not in body:
             return _error("invalid_request", "event is required")
-        return dispatch(body["event"], body.get("data"))
+        owner = resolve_owner(self.headers.get_all("Authorization", []))
+        return dispatch(body["event"], body.get("data"), caller=owner)
 
     def _send_json(self, payload, allow=None):
         status = HTTPStatus.OK if payload["ok"] else ERROR_STATUS.get(
@@ -100,6 +103,8 @@ class AppHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(encoded)))
         self.send_header("Cache-Control", "no-store")
+        if status == HTTPStatus.UNAUTHORIZED:
+            self.send_header("WWW-Authenticate", "Bearer")
         if allow:
             self.send_header("Allow", allow)
         self.end_headers()

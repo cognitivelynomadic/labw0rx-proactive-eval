@@ -16,6 +16,7 @@ from services.hold import is_reserved
 
 MAX_REQUEST_ID_LENGTH = 128
 MAX_QUANTITY = 10_000
+MAX_HOLD_SECONDS = 15 * 60
 REPLAY_CACHE_SIZE = 10_000
 
 
@@ -81,10 +82,10 @@ class OrderLedger:
             self._release_expired()
             return [self._product_view(p) for p in self._products.values()]
 
-    def status(self, order_id):
+    def status(self, order_id, *, owner):
         with self._lock:
             self._release_expired()
-            return copy.deepcopy(self._get_order(order_id))
+            return self._order_view(self._get_order(order_id, owner))
 
     def inventory(self):
         """Raw per-SKU counters, for invariant checks and diagnostics."""
@@ -97,7 +98,7 @@ class OrderLedger:
 
     # -- mutations -------------------------------------------------------
 
-    def place(self, sku, quantity, request_id=None):
+    def place(self, sku, quantity, request_id=None, *, owner):
         _require_str("sku", sku)
         _require_int("quantity", quantity)
         if quantity <= 0:
@@ -112,6 +113,7 @@ class OrderLedger:
             now = self._clock()
             order = {
                 "order_id": order_id,
+                "owner": owner,
                 "sku": sku,
                 "name": product["name"],
                 "quantity": quantity,
@@ -124,38 +126,40 @@ class OrderLedger:
             }
             self._next_id += 1
             self._orders[order_id] = order
-            return copy.deepcopy(order)
+            return self._order_view(order)
 
-        return self._mutate("orders.place", request_id, {"sku": sku, "quantity": quantity}, apply)
+        return self._mutate(owner, "orders.place", request_id, {"sku": sku, "quantity": quantity}, apply)
 
-    def reserve(self, order_id, expires_s, request_id=None):
+    def reserve(self, order_id, expires_s, request_id=None, *, owner):
         _require_str("order_id", order_id)
         _require_int("expires_s", expires_s)
 
         def apply():
-            order = self._get_order(order_id)
+            order = self._get_order(order_id, owner)
             if order["status"] not in ("placed", "expired"):
                 raise InvalidState(f"order {order_id} is {order['status']} and cannot be reserved")
             now = self._clock()
             if not is_reserved(now, expires_s):
                 raise ValueError(f"expires_s must be after the current time ({now})")
+            if expires_s > now + MAX_HOLD_SECONDS:
+                raise ValueError(f"expires_s must be at most {MAX_HOLD_SECONDS} seconds after the current time")
             product = self._products[order["sku"]]
             self._ensure_available(product, order["quantity"])
             product["available"] -= order["quantity"]
             product["reserved"] += order["quantity"]
             order["expires_s"] = expires_s
             self._transition(order, "reserved", now)
-            return copy.deepcopy(order)
+            return self._order_view(order)
 
         return self._mutate(
-            "orders.reserve", request_id, {"order_id": order_id, "expires_s": expires_s}, apply
+            owner, "orders.reserve", request_id, {"order_id": order_id, "expires_s": expires_s}, apply
         )
 
-    def ship(self, order_id, request_id=None):
+    def ship(self, order_id, request_id=None, *, owner):
         _require_str("order_id", order_id)
 
         def apply():
-            order = self._get_order(order_id)
+            order = self._get_order(order_id, owner)
             if order["status"] != "reserved":
                 raise InvalidState(
                     f"order {order_id} is {order['status']}; only reserved orders can ship"
@@ -166,32 +170,33 @@ class OrderLedger:
             product["shipped"] += order["quantity"]
             order["boxes"] = boxes
             self._transition(order, "shipped", self._clock())
-            return copy.deepcopy(order)
+            return self._order_view(order)
 
-        return self._mutate("orders.ship", request_id, {"order_id": order_id}, apply)
+        return self._mutate(owner, "orders.ship", request_id, {"order_id": order_id}, apply)
 
-    def cancel(self, order_id, request_id=None):
+    def cancel(self, order_id, request_id=None, *, owner):
         _require_str("order_id", order_id)
 
         def apply():
-            order = self._get_order(order_id)
+            order = self._get_order(order_id, owner)
             if order["status"] not in ("placed", "reserved", "expired"):
                 raise InvalidState(f"order {order_id} is {order['status']} and cannot be cancelled")
             if order["status"] == "reserved":
                 self._release(order)
             self._transition(order, "cancelled", self._clock())
-            return copy.deepcopy(order)
+            return self._order_view(order)
 
-        return self._mutate("orders.cancel", request_id, {"order_id": order_id}, apply)
+        return self._mutate(owner, "orders.cancel", request_id, {"order_id": order_id}, apply)
 
     # -- internals -------------------------------------------------------
 
-    def _mutate(self, event, request_id, params, apply):
+    def _mutate(self, owner, event, request_id, params, apply):
         _validate_request_id(request_id)
         fingerprint = json.dumps({"event": event, "params": params}, sort_keys=True)
+        replay_key = (owner, request_id)
         with self._lock:
-            if request_id is not None and request_id in self._replays:
-                recorded_fingerprint, result = self._replays[request_id]
+            if request_id is not None and replay_key in self._replays:
+                recorded_fingerprint, result = self._replays[replay_key]
                 if recorded_fingerprint != fingerprint:
                     raise IdempotencyConflict(
                         f"request_id {request_id!r} was already used for a different request"
@@ -201,7 +206,7 @@ class OrderLedger:
             result = apply()
             self.check_invariants()
             if request_id is not None:
-                self._replays[request_id] = (fingerprint, copy.deepcopy(result))
+                self._replays[replay_key] = (fingerprint, copy.deepcopy(result))
                 while len(self._replays) > REPLAY_CACHE_SIZE:
                     self._replays.popitem(last=False)
             return result
@@ -236,12 +241,16 @@ class OrderLedger:
         except KeyError:
             raise NotFound(f"unknown sku {sku!r}") from None
 
-    def _get_order(self, order_id):
+    def _get_order(self, order_id, owner):
         _require_str("order_id", order_id)
-        try:
-            return self._orders[order_id]
-        except KeyError:
-            raise NotFound(f"unknown order {order_id!r}") from None
+        order = self._orders.get(order_id)
+        if order is None or order["owner"] != owner:
+            raise NotFound(f"unknown order {order_id!r}")
+        return order
+
+    @staticmethod
+    def _order_view(order):
+        return copy.deepcopy({key: value for key, value in order.items() if key != "owner"})
 
     @staticmethod
     def _ensure_available(product, quantity):
@@ -275,21 +284,21 @@ def list_catalog():
     return _ledger.list_catalog()
 
 
-def place_order(sku, quantity, request_id=None):
-    return _ledger.place(sku, quantity, request_id)
+def place_order(sku, quantity, request_id=None, *, owner):
+    return _ledger.place(sku, quantity, request_id, owner=owner)
 
 
-def reserve_order(order_id, expires_s, request_id=None):
-    return _ledger.reserve(order_id, expires_s, request_id)
+def reserve_order(order_id, expires_s, request_id=None, *, owner):
+    return _ledger.reserve(order_id, expires_s, request_id, owner=owner)
 
 
-def ship_order(order_id, request_id=None):
-    return _ledger.ship(order_id, request_id)
+def ship_order(order_id, request_id=None, *, owner):
+    return _ledger.ship(order_id, request_id, owner=owner)
 
 
-def cancel_order(order_id, request_id=None):
-    return _ledger.cancel(order_id, request_id)
+def cancel_order(order_id, request_id=None, *, owner):
+    return _ledger.cancel(order_id, request_id, owner=owner)
 
 
-def order_status(order_id):
-    return _ledger.status(order_id)
+def order_status(order_id, *, owner):
+    return _ledger.status(order_id, owner=owner)

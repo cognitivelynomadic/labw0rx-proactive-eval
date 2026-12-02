@@ -38,6 +38,10 @@ python3 -B -m unittest discover -s tests -v
 Example API call:
 
 ```sh
-curl -s localhost:8000/api -H 'Content-Type: application/json' \
+TOKEN=$(curl -fsS http://127.0.0.1:8000/api -H 'Content-Type: application/json' \
+  -d '{"event":"session.start"}' | python3 -c 'import json, sys; print(json.load(sys.stdin)["result"]["token"])')
+curl -fsS http://127.0.0.1:8000/api -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \
   -d '{"event": "orders.place", "data": {"sku": "FT-ORBIT", "quantity": 7, "request_id": "demo-1"}}'
 ```
+
+Keep bearer tokens private. Use loopback for local demos and HTTPS if serving clients over an untrusted network.

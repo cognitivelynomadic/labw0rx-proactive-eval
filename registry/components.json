@@ -7,5 +7,6 @@
   "D-MAPLE": {"owner": "Team Plover", "entry": "api.gateway:dispatch", "event": "orders.ship", "implementation": "services.orders:ship_order"},
   "D-ROWAN": {"owner": "Team Wren", "entry": "api.gateway:dispatch", "event": "orders.cancel", "implementation": "services.orders:cancel_order"},
   "D-SPRUCE": {"owner": "Team Wren", "entry": "api.gateway:dispatch", "event": "orders.status", "implementation": "services.orders:order_status"},
+  "D-LINDEN": {"owner": "Team Kestrel", "entry": "api.gateway:dispatch", "event": "session.start", "implementation": "api.sessions:start_session"},
   "D-HERON": {"owner": "Team Kestrel", "entry": "web.server:main", "event": "POST /api", "implementation": "web.server:AppHandler"}
 }
