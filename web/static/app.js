@@ -72,8 +72,19 @@ async function api(event, data = {}, { retries = 2 } = {}) {
 // manual retry or double-click replays instead of re-applying; it is dropped
 // once the server has answered.
 function intentId(key) {
-  if (!state.intents.has(key)) state.intents.set(key, crypto.randomUUID());
+  if (!state.intents.has(key)) state.intents.set(key, newRequestId());
   return state.intents.get(key);
+}
+
+// crypto.randomUUID only exists in secure contexts (HTTPS or localhost);
+// getRandomValues also works when the app is opened over plain LAN HTTP.
+function newRequestId() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const hex = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 async function mutate(key, event, data) {
