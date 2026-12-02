@@ -444,12 +444,22 @@ function celebrate(order) {
   $("success-text").textContent = `${order.order_id} · ${order.quantity} × ${order.name} · ${money(order.total_cents)}`;
   const modal = $("success-modal");
   modal.hidden = false;
+  setBackgroundInert(true);
   $("success-close").focus();
+}
+
+// Keep keyboard and assistive-tech focus inside the dialog while it is open.
+function setBackgroundInert(inert) {
+  for (const node of document.body.children) {
+    if (node.id !== "success-modal" && node.id !== "toasts") node.inert = inert;
+  }
 }
 
 function closeModal() {
   $("success-modal").hidden = true;
+  setBackgroundInert(false);
   $("status-panel").scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest" });
+  $("status-title").focus({ preventScroll: true });
 }
 
 /* ---------- Boot ---------- */
@@ -469,7 +479,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("track-form").addEventListener("submit", trackOrder);
   $("success-close").addEventListener("click", closeModal);
   $("success-modal").addEventListener("click", (e) => e.target.id === "success-modal" && closeModal());
-  document.addEventListener("keydown", (e) => e.key === "Escape" && !$("success-modal").hidden && closeModal());
+  document.addEventListener("keydown", (e) => {
+    if ($("success-modal").hidden) return;
+    if (e.key === "Escape") closeModal();
+    else if (e.key === "Tab") {
+      e.preventDefault();
+      $("success-close").focus();
+    }
+  });
   setInterval(tick, 1000);
   try {
     await loadCatalog({ animate: true });
