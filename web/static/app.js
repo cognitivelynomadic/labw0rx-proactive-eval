@@ -311,10 +311,18 @@ function renderStatus(swap = false) {
     facts,
     actions,
   );
+  // Re-renders replace the timeline, so start the new bar where the old one
+  // was drawn (mid-transition included) and let the CSS transition carry it.
+  const previous = body.dataset.orderId === order.order_id ? body.querySelector(".timeline .progress") : null;
+  const startWidth = previous ? getComputedStyle(previous).width : "0px";
   body.replaceChildren(content);
+  body.dataset.orderId = order.order_id;
   const pct = (Math.max(reached, 0) / (STEPS.length - 1)) * 66.68;
-  if (swap && !reducedMotion.matches) requestAnimationFrame(() => requestAnimationFrame(() => (progress.style.width = `${pct}%`)));
-  else progress.style.width = `${pct}%`;
+  progress.style.transition = "none";
+  progress.style.width = startWidth;
+  void progress.offsetWidth;
+  progress.style.transition = "";
+  progress.style.width = `${pct}%`;
 }
 
 function fact(label, value, cls = "") {
