@@ -149,7 +149,7 @@ function renderGrid(animate) {
           "aria-pressed": String(p.sku === state.selectedSku),
           "aria-disabled": String(soldOut),
           "aria-label": `${p.name}, ${money(p.price_cents)}, ${p.stock} in stock`,
-          style: { "--tint": p.color, "--i": i, ...(animate ? {} : { animation: "none", opacity: 1, transform: "none" }) },
+          style: { "--tint": p.color, "--i": i, ...(animate ? {} : { animation: "none" }) },
           onclick: () => selectProduct(p.sku),
         },
         el("span", { class: "emoji", "aria-hidden": "true" }, p.emoji),

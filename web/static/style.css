@@ -67,8 +67,7 @@ h1 { font-size: clamp(2.6rem, 6vw, 4.8rem); line-height: 1.02; letter-spacing: -
   border: 1px solid var(--border); border-radius: var(--radius);
   padding: 24px; min-height: 250px;
   display: flex; flex-direction: column; gap: 6px;
-  opacity: 0; transform: translateY(24px) scale(0.98);
-  animation: rise 0.7s var(--ease-out) forwards;
+  animation: card-in 0.7s var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 90ms + 150ms);
   transition: transform 0.35s var(--ease-spring), box-shadow 0.35s var(--ease-out), border-color 0.25s;
 }
@@ -88,6 +87,7 @@ h1 { font-size: clamp(2.6rem, 6vw, 4.8rem); line-height: 1.02; letter-spacing: -
 .skeleton { cursor: default; min-height: 250px; background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%); background-size: 300% 100%; animation: rise 0.5s forwards, sheen 1.4s linear infinite; }
 @keyframes sheen { to { background-position: -150% 0; } }
 @keyframes rise { to { opacity: 1; transform: none; } }
+@keyframes card-in { from { opacity: 0; transform: translateY(24px) scale(0.98); } }
 
 /* Side panels */
 .side { display: flex; flex-direction: column; gap: 24px; }
@@ -196,7 +196,7 @@ h1 { font-size: clamp(2.6rem, 6vw, 4.8rem); line-height: 1.02; letter-spacing: -
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
-  .card, .panel { opacity: 1; transform: none; }
+  .panel { opacity: 1; transform: none; }
   .blob { animation: none; }
   .confetti { display: none; }
 }
