@@ -3,7 +3,9 @@ import json
 import re
 import threading
 import unittest
+from unittest import mock
 
+from api import sessions
 from services import orders
 from web.server import make_server
 
@@ -85,6 +87,17 @@ class HttpSmokeTests(unittest.TestCase):
         for token in (None, "not-issued"):
             status, body = self.api(payload, token=token)
             self.assertEqual((status, body["error"]["code"]), (401, "unauthorized"))
+
+    def test_expired_bearer_token_is_unauthorized(self):
+        now = 100
+        store = sessions.SessionStore(clock=lambda: now)
+        payload = {"event": "orders.place", "data": {"sku": "FT-ORBIT", "quantity": 1}}
+        with mock.patch.object(sessions, "_store", store):
+            token = self.start_session()
+            now += sessions.SESSION_TTL_SECONDS
+            status, body = self.api(payload, token=token)
+            self.assertEqual((status, body["error"]["code"]), (401, "unauthorized"))
+            self.assertEqual(self.api(payload, token=self.start_session())[0], 200)
 
     def test_reservation_cap_over_http(self):
         token = self.start_session()

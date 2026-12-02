@@ -12,7 +12,7 @@ A reservation is active **strictly before** its expiration second. On the expira
 - Expired holds are released lazily: the first read or write at or after `expires_s` returns the held units to available stock and marks the order `expired`. An order cannot ship on or after its expiration second.
 
 ## Catalog and orders
-- `session.start` takes no fields and returns `{"token": "<opaque bearer token>"}`. Sessions are anonymous and in memory. The browser keeps its token in session storage; a server process restart invalidates tokens and clears all orders.
+- `session.start` takes no fields and returns `{"token": "<opaque bearer token>"}`. Sessions are anonymous, expire two hours after creation, and are kept in memory. Issuing a session removes expired entries and evicts the oldest remaining session if there are already 10,000. The browser keeps its token in session storage and requests a new session if an order call returns `401`. A new session does not inherit orders from the old one. A server process restart invalidates tokens and clears all orders.
 - All `orders.*` events require a valid session. Each order belongs to its creating session; a different session receives the same `not_found` response as for an unknown order ID. The owner is not present in the order response. Catalog and receiving events stay public.
 - `catalog.list` returns every product with `sku`, `name`, `tagline`, `price_cents`, `per_box`, `emoji`, `color`, `stock` (available units), `reserved` and `shipped`.
 - `orders.place {sku, quantity}` creates an order in status `placed`. Unknown SKUs, nonpositive or non-integer quantities, and quantities above the currently available stock are rejected. Placing does not hold stock.
