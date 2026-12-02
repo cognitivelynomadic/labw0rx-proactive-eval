@@ -57,6 +57,7 @@ async function api(event, data = {}, { retries = 2 } = {}) {
       }
       throw new ApiError("network_error", "Can't reach the server. Your request is safe to retry.");
     }
+    syncServerClock(response);
     let payload;
     try {
       payload = await response.json();
@@ -66,6 +67,13 @@ async function api(event, data = {}, { retries = 2 } = {}) {
     if (!payload.ok) throw new ApiError(payload.error.code, payload.error.message);
     return payload.result;
   }
+}
+
+// Hold deadlines are absolute server epoch seconds, so track the offset
+// between the browser clock and the server's Date header on every response.
+function syncServerClock(response) {
+  const serverMs = Date.parse(response.headers.get("Date") || "");
+  if (!Number.isNaN(serverMs)) state.serverOffset = Math.round((serverMs - Date.now()) / 1000);
 }
 
 // One request_id per user intent. It survives failed or unreadable attempts
@@ -222,7 +230,6 @@ async function placeOrder(event) {
   setBusy(button, true);
   try {
     const order = await mutate(`place:${p.sku}:${state.quantity}`, "orders.place", { sku: p.sku, quantity: state.quantity });
-    state.serverOffset = order.created_s - Math.floor(Date.now() / 1000);
     showOrder(order);
     celebrate(order);
     await loadCatalog();
