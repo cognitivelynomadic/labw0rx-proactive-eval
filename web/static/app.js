@@ -121,24 +121,14 @@ async function mutate(key, event, data) {
 
 async function loadCatalog({ animate = false } = {}) {
   state.products = await api("catalog.list");
-  renderStats();
+  renderCount();
   renderGrid(animate);
   renderOrderForm();
 }
 
-function renderStats() {
-  const totals = state.products.reduce(
-    (acc, p) => ({ stock: acc.stock + p.stock, reserved: acc.reserved + p.reserved, shipped: acc.shipped + p.shipped }),
-    { stock: 0, reserved: 0, shipped: 0 },
-  );
-  $("stats").replaceChildren(
-    ...[
-      ["Toys", state.products.length],
-      ["In stock", totals.stock],
-      ["On hold", totals.reserved],
-      ["Shipped", totals.shipped],
-    ].map(([label, value]) => el("div", { class: "stat" }, el("dt", {}, label), el("dd", {}, value))),
-  );
+function renderCount() {
+  const inStock = state.products.filter((p) => p.stock > 0).length;
+  $("product-count").textContent = `${state.products.length} products · ${inStock} in stock`;
 }
 
 function renderGrid(animate) {
@@ -156,23 +146,34 @@ function renderGrid(animate) {
           "data-sku": p.sku,
           "aria-pressed": String(p.sku === state.selectedSku),
           "aria-disabled": String(soldOut),
-          "aria-label": `${p.name}, ${money(p.price_cents)}, ${p.stock} in stock`,
+          "aria-label": `${p.name}, ${money(p.price_cents)}, ${p.stock === 0 ? "sold out" : `${p.stock} in stock`}`,
           style: { "--tint": p.color, "--i": i, ...(animate ? {} : { animation: "none" }) },
           onclick: () => selectProduct(p.sku),
         },
-        el("span", { class: "emoji", "aria-hidden": "true" }, p.emoji),
-        el("h3", {}, p.name),
-        el("p", { class: "tagline" }, p.tagline),
         el(
-          "div",
-          { class: "meta" },
+          "span",
+          { class: "tile" },
+          el("span", { class: "emoji", "aria-hidden": "true" }, p.emoji),
+          stockTag(p),
+          el("span", { class: "chosen", "aria-hidden": "true" }, "✓"),
+        ),
+        el(
+          "span",
+          { class: "info" },
+          el("h3", {}, p.name),
+          el("p", { class: "tagline" }, p.tagline),
           el("span", { class: "price" }, money(p.price_cents)),
-          el("span", { class: `pill${p.stock <= 5 ? " low" : ""}` }, soldOut ? "Sold out" : `${p.stock} left`),
         ),
       );
       return card;
     }),
   );
+}
+
+function stockTag(p) {
+  if (p.stock === 0) return el("span", { class: "tag out" }, "Sold out");
+  if (p.stock <= 5) return el("span", { class: "tag low" }, `Only ${p.stock} left`);
+  return null;
 }
 
 function selectProduct(sku) {
@@ -197,16 +198,16 @@ function selectedProduct() {
 function renderOrderForm() {
   const p = selectedProduct();
   if (p && state.quantity > p.stock) state.quantity = Math.max(1, p.stock);
-  $("selected-emoji").textContent = p ? p.emoji : "✨";
-  $("selected-emoji").style.background = p ? `color-mix(in srgb, ${p.color} 22%, transparent)` : "";
+  $("selected-emoji").textContent = p ? p.emoji : "🛍️";
+  $("selected-emoji").style.background = p ? `color-mix(in srgb, ${p.color} 15%, #fff)` : "";
   $("selected-name").textContent = p ? p.name : "Choose a toy";
-  $("selected-meta").textContent = p ? `${p.sku} · ${money(p.price_cents)} each · ${p.stock} in stock` : "Tap any card in the catalog.";
+  $("selected-meta").textContent = p ? `${money(p.price_cents)} each · ${p.stock} in stock` : "Select a product to get started.";
   $("qty").textContent = state.quantity;
   $("qty-dec").disabled = !p || state.quantity <= 1;
   $("qty-inc").disabled = !p || state.quantity >= p.stock;
   $("total").textContent = money(p ? p.price_cents * state.quantity : 0);
   const boxes = p ? Math.ceil(state.quantity / p.per_box) : 0;
-  $("box-hint").textContent = p ? `Ships in ${boxes} box${boxes === 1 ? "" : "es"} · ${p.per_box} per box` : "\u00a0";
+  $("box-hint").textContent = p ? `Ships in ${boxes} box${boxes === 1 ? "" : "es"} (${p.per_box} per box)` : "\u00a0";
   $("place-btn").disabled = !p || p.stock === 0 || state.busy;
 }
 
@@ -273,7 +274,7 @@ function renderStatus(swap = false) {
       el(
         "li",
         { class: [i <= reached ? "done" : "", i === reached && !halted && step !== "shipped" ? "current" : ""].join(" ").trim() },
-        el("span", { class: "dot" }, i < reached || order.status === "shipped" ? "✓" : i + 1),
+        el("span", { class: "dot", "aria-hidden": "true" }, i < reached || order.status === "shipped" ? "✓" : i + 1),
         step[0].toUpperCase() + step.slice(1),
       ),
     ),
@@ -300,8 +301,8 @@ function renderStatus(swap = false) {
   const actions = el(
     "div",
     { class: "actions" },
-    actionButton("reserve", "Reserve", can.reserve, "primary"),
-    actionButton("ship", "Ship it", can.ship, "primary"),
+    actionButton("reserve", "Reserve", can.reserve, "secondary"),
+    actionButton("ship", "Ship", can.ship, "primary"),
     actionButton("cancel", "Cancel", can.cancel, "danger"),
   );
 
@@ -342,7 +343,7 @@ function actionButton(action, label, enabled, tone) {
     "button",
     {
       type: "button",
-      class: `ghost ${tone}`,
+      class: `btn btn-${tone}`,
       "data-action": action,
       "data-locked": String(!enabled),
       disabled: !enabled || state.busy,
@@ -374,7 +375,6 @@ async function runAction(action, button) {
     } else if (action === "ship") {
       updated = await mutate(`ship:${order.order_id}`, "orders.ship", { order_id: order.order_id });
       toast("ok", "Shipped", `Packed into ${updated.boxes} box${updated.boxes === 1 ? "" : "es"}.`);
-      burstConfetti(70);
     } else {
       updated = await mutate(`cancel:${order.order_id}`, "orders.cancel", { order_id: order.order_id });
       toast("ok", "Cancelled", `${order.order_id} cancelled and stock restored.`);
@@ -445,36 +445,11 @@ function celebrate(order) {
   const modal = $("success-modal");
   modal.hidden = false;
   $("success-close").focus();
-  burstConfetti(140);
 }
 
 function closeModal() {
   $("success-modal").hidden = true;
   $("status-panel").scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest" });
-}
-
-function burstConfetti(count) {
-  if (reducedMotion.matches) return;
-  const colors = ["#7c5cff", "#ff5c8a", "#ffb347", "#22d3ee", "#34d399", "#facc15"];
-  const layer = $("confetti");
-  const pieces = Array.from({ length: count }, () => {
-    const angle = Math.random() * Math.PI * 2;
-    const dist = 160 + Math.random() * 420;
-    return el("i", {
-      style: {
-        "--x": "50vw",
-        "--y": "45vh",
-        "--w": `${6 + Math.random() * 8}px`,
-        "--c": colors[Math.floor(Math.random() * colors.length)],
-        "--dx": `${Math.cos(angle) * dist}px`,
-        "--dy": `${Math.sin(angle) * dist + 220}px`,
-        "--r": `${Math.random() * 900 - 450}deg`,
-        "--d": `${Math.random() * 120}ms`,
-      },
-    });
-  });
-  layer.append(...pieces);
-  setTimeout(() => pieces.forEach((p) => p.remove()), 1800);
 }
 
 /* ---------- Boot ---------- */

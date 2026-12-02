@@ -3,87 +3,125 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fidget Lab — order fidget toys</title>
-  <meta name="description" content="Order fidget toys: browse the catalog, place, reserve and ship orders.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%237c5cff'/%3E%3Ccircle cx='50' cy='50' r='16' fill='%23ff5c8a'/%3E%3C/svg%3E">
+  <title>Fidget Lab — desk toys for restless hands</title>
+  <meta name="description" content="Shop fidget toys: pick a toy, place an order, hold the stock and track it to your door.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23141414'/%3E%3Ccircle cx='50' cy='50' r='18' fill='%23ff6a3d'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <div class="backdrop" aria-hidden="true"><span class="blob blob-a"></span><span class="blob blob-b"></span></div>
+  <a class="skip-link" href="#shop">Skip to products</a>
+  <p class="announcement">Free shipping on orders over $40 &middot; Packed in the fewest boxes possible</p>
 
-  <header class="hero">
-    <p class="eyebrow">Fidget Lab · live inventory</p>
-    <h1>Toys that keep<br><span class="gradient-text">your hands busy.</span></h1>
-    <p class="lede">Pick a toy, place an order, hold the stock, ship it in perfectly packed boxes.</p>
-    <dl class="stats" id="stats" aria-live="polite"></dl>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="wordmark" href="/" aria-label="Fidget Lab home"><span class="logo-dot" aria-hidden="true"></span>Fidget Lab</a>
+      <nav aria-label="Main">
+        <a href="#shop">Shop</a>
+        <a href="#status-panel">Track order</a>
+      </nav>
+    </div>
   </header>
 
-  <main class="layout">
-    <section aria-labelledby="catalog-title">
-      <h2 id="catalog-title" class="section-title">Catalog</h2>
-      <div class="grid" id="product-grid" role="list" aria-busy="true">
-        <div class="card skeleton" aria-hidden="true"></div>
-        <div class="card skeleton" aria-hidden="true"></div>
-        <div class="card skeleton" aria-hidden="true"></div>
+  <main>
+    <section class="hero container" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">New season &middot; Desk-friendly fidgets</p>
+        <h1 id="hero-title">Small toys.<br>Big focus.</h1>
+        <p class="lede">Quiet spinners, clicky cubes and satisfying pops, picked to keep restless hands busy so your mind can get on with it.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#shop">Shop the collection</a>
+          <a class="btn btn-secondary" href="#status-panel">Track an order</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span style="--tint:#7c5cff">🌀</span>
+        <span style="--tint:#ff5c8a">🎲</span>
+        <span style="--tint:#22d3ee">🫧</span>
+        <span style="--tint:#f59e0b">🧲</span>
       </div>
     </section>
 
-    <aside class="side">
-      <form class="panel" id="order-form" novalidate aria-labelledby="order-title">
-        <h2 id="order-title" class="section-title">Your order</h2>
-        <div class="selected" id="selected">
-          <span class="selected-emoji" id="selected-emoji" aria-hidden="true">✨</span>
-          <div>
-            <p class="selected-name" id="selected-name">Choose a toy</p>
-            <p class="muted" id="selected-meta">Tap any card in the catalog.</p>
-          </div>
-        </div>
+    <ul class="perks container" aria-label="Why shop with us">
+      <li><strong>Ships in 1–2 days</strong><span>From our studio to your desk</span></li>
+      <li><strong>15-minute hold</strong><span>Reserve stock while you decide</span></li>
+      <li><strong>No duplicate orders</strong><span>Double-clicks are safe</span></li>
+    </ul>
 
-        <div class="stepper" role="group" aria-label="Quantity">
-          <button type="button" class="step" id="qty-dec" aria-label="Decrease quantity">−</button>
-          <output class="qty" id="qty" aria-live="polite">1</output>
-          <button type="button" class="step" id="qty-inc" aria-label="Increase quantity">+</button>
+    <div class="layout container">
+      <section id="shop" aria-labelledby="catalog-title">
+        <div class="section-head">
+          <h2 id="catalog-title">Shop all</h2>
+          <p class="muted" id="product-count" aria-live="polite"></p>
         </div>
-
-        <div class="summary">
-          <span class="muted">Total</span>
-          <strong class="total" id="total">$0.00</strong>
-        </div>
-        <p class="muted small" id="box-hint">&nbsp;</p>
-
-        <button type="submit" class="cta" id="place-btn" disabled>
-          <span class="cta-label">Place order</span>
-          <span class="spinner" aria-hidden="true"></span>
-        </button>
-      </form>
-
-      <section class="panel" id="status-panel" aria-labelledby="status-title" aria-live="polite">
-        <div class="status-head">
-          <h2 id="status-title" class="section-title">Order status</h2>
-          <form id="track-form" class="track" novalidate>
-            <label class="visually-hidden" for="track-input">Order ID</label>
-            <input id="track-input" placeholder="ORD-00001" autocomplete="off" spellcheck="false">
-            <button type="submit" class="ghost">Track</button>
-          </form>
-        </div>
-        <div id="status-body">
-          <p class="muted empty">No order yet. Place one and it will show up here.</p>
+        <div class="grid" id="product-grid" role="list" aria-busy="true">
+          <div class="card skeleton" aria-hidden="true"></div>
+          <div class="card skeleton" aria-hidden="true"></div>
+          <div class="card skeleton" aria-hidden="true"></div>
         </div>
       </section>
-    </aside>
+
+      <aside class="side">
+        <form class="panel" id="order-form" novalidate aria-labelledby="order-title">
+          <h2 id="order-title">Your order</h2>
+          <div class="selected" id="selected">
+            <span class="selected-emoji" id="selected-emoji" aria-hidden="true">🛍️</span>
+            <div>
+              <p class="selected-name" id="selected-name">Choose a toy</p>
+              <p class="muted small" id="selected-meta">Select a product to get started.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="qty-label">Quantity</span>
+            <div class="stepper" role="group" aria-labelledby="qty-label">
+              <button type="button" class="step" id="qty-dec" aria-label="Decrease quantity">−</button>
+              <output class="qty" id="qty" aria-live="polite">1</output>
+              <button type="button" class="step" id="qty-inc" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+
+          <div class="summary">
+            <span>Subtotal</span>
+            <strong class="total" id="total">$0.00</strong>
+          </div>
+          <p class="muted small" id="box-hint">&nbsp;</p>
+
+          <button type="submit" class="btn btn-primary btn-block" id="place-btn" disabled>
+            <span class="cta-label">Place order</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+          <p class="fine-print">Reserve after placing to hold stock for 15 minutes.</p>
+        </form>
+
+        <section class="panel" id="status-panel" aria-labelledby="status-title" aria-live="polite">
+          <h2 id="status-title">Track your order</h2>
+          <form id="track-form" class="track" novalidate>
+            <label class="visually-hidden" for="track-input">Order ID</label>
+            <input id="track-input" placeholder="Order ID, e.g. ORD-00001" autocomplete="off" spellcheck="false">
+            <button type="submit" class="btn btn-secondary">Track</button>
+          </form>
+          <div id="status-body">
+            <p class="muted empty">Your latest order will appear here.</p>
+          </div>
+        </section>
+      </aside>
+    </div>
   </main>
+
+  <footer class="site-footer">
+    <div class="container">Fidget Lab &middot; Demo store. Prices in USD.</div>
+  </footer>
 
   <div class="toasts" id="toasts" role="status" aria-live="assertive"></div>
 
   <div class="modal" id="success-modal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="success-title">
       <div class="check" aria-hidden="true"><svg viewBox="0 0 52 52"><path d="M14 27l8 8 16-17"/></svg></div>
-      <h2 id="success-title">Order placed!</h2>
+      <h2 id="success-title">Thanks — order placed</h2>
       <p class="muted" id="success-text"></p>
-      <button type="button" class="cta" id="success-close"><span class="cta-label">Track it</span></button>
+      <button type="button" class="btn btn-primary btn-block" id="success-close"><span class="cta-label">View order status</span></button>
     </div>
   </div>
-  <div class="confetti" id="confetti" aria-hidden="true"></div>
 </body>
 </html>

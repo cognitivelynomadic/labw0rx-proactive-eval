@@ -1,6 +1,6 @@
 # Fidget Lab
 
-A small fidget-toy ordering app: pure services, an event gateway, a component registry, contract docs and a theatrical vanilla-JS frontend. Standard library only — no dependencies, no build step.
+A small fidget-toy ordering app: pure services, an event gateway, a component registry, contract docs and a clean, accessible vanilla-JS storefront. Standard library only — no dependencies, no build step.
 
 ## Run
 
@@ -23,7 +23,7 @@ python3 -B -m unittest discover -s tests -v
 | --- | --- |
 | ![Catalog grid](docs/screenshots/01-catalog.png) | ![Order form with quantity stepper](docs/screenshots/02-order-form.png) |
 | **Order placed** | **Reserved** |
-| ![Success modal with confetti](docs/screenshots/03-order-placed.png) | ![Reserved order with hold countdown](docs/screenshots/04-reserved.png) |
+| ![Order confirmation dialog](docs/screenshots/03-order-placed.png) | ![Reserved order with hold countdown](docs/screenshots/04-reserved.png) |
 | **Shipped** | **Error** |
 | ![Shipped order with box count](docs/screenshots/05-shipped.png) | ![Insufficient stock error toast](docs/screenshots/06-error.png) |
 
